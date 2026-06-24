@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{Visible-frame success (IoU$>$0.5) vs.\ occlusion level, dynamic target.}
+\label{tab:perocc_dynamic}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Occlusion & KLT+Kalman & RAFT+Kalman & OSTrack \\
+\midrule
+0.00 & 0.650 & 0.650 & 1.000 \\
+0.25 & 0.550 & 0.540 & 1.000 \\
+0.50 & 0.500 & 0.480 & 0.990 \\
+0.75 & 0.450 & 0.430 & 0.970 \\
+1.00 & 0.430 & 0.390 & 0.900 \\
+\bottomrule
+\end{tabular}}
+\end{table}

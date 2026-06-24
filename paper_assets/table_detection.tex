@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\caption{Occlusion detection quality vs ground truth.}
+\label{tab:detection}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+tracker & det\_precision & det\_recall & det\_lead\_frames \\
+\midrule
+klt\_kalman & 0.660 & 0.299 & 0.811 \\
+ostrack & 0.724 & 0.002 & 10.143 \\
+raft\_kalman & 0.806 & 0.422 & 2.017 \\
+\bottomrule
+\end{tabular}}
+\end{table}

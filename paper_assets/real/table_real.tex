@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Real OTB sequences: per-clip tracking quality and occlusion survival.}
+\label{tab:real}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llrrrr}
+\toprule
+clip & tracker & mean\_iou & success\_050 & occlusion\_survival\_rate & mean\_recovery\_time \\
+\midrule
+David3 & klt\_kalman & 0.279 & 0.325 & 0.000 & -- \\
+David3 & klt\_plain & 0.279 & 0.325 & 0.000 & -- \\
+David3 & ostrack & 0.676 & 0.885 & 1.000 & 3.000 \\
+David3 & raft\_kalman & 0.278 & 0.325 & 0.000 & -- \\
+Girl2 & klt\_kalman & 0.070 & 0.071 & 0.000 & -- \\
+Girl2 & klt\_plain & 0.059 & 0.071 & 0.000 & -- \\
+Girl2 & ostrack & 0.701 & 0.935 & 1.000 & 0.000 \\
+Girl2 & raft\_kalman & 0.066 & 0.071 & 0.000 & -- \\
+Jogging & klt\_kalman & 0.714 & 0.987 & 1.000 & 0.000 \\
+Jogging & klt\_plain & 0.184 & 0.225 & 0.000 & -- \\
+Jogging & ostrack & 0.634 & 0.889 & 1.000 & 0.000 \\
+Jogging & raft\_kalman & 0.708 & 0.971 & 1.000 & 0.000 \\
+\bottomrule
+\end{tabular}}
+\end{table}

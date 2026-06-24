@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Tracking metrics per occlusion level (mean over scenarios).}
+\label{tab:main}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+tracker & occlusion & success\_050\_mean & success\_050\_std & n & mean\_iou\_mean & mean\_iou\_std & occlusion\_survival\_rate\_mean & occlusion\_survival\_rate\_std \\
+\midrule
+klt\_kalman & 1.000 & 0.966 & 0.038 & 20 & 0.948 & 0.033 & 1.000 & 0.000 \\
+klt\_occl & 1.000 & 0.746 & 0.186 & 20 & 0.743 & 0.163 & 0.450 & 0.510 \\
+klt\_plain & 1.000 & 0.545 & 0.007 & 20 & 0.541 & 0.006 & 0.000 & 0.000 \\
+ostrack & 1.000 & 0.848 & 0.011 & 20 & 0.834 & 0.011 & 0.850 & 0.366 \\
+raft\_kalman & 1.000 & 0.945 & 0.033 & 20 & 0.934 & 0.025 & 1.000 & 0.000 \\
+raft\_occl & 1.000 & 0.700 & 0.182 & 20 & 0.687 & 0.134 & 0.300 & 0.470 \\
+raft\_plain & 1.000 & 0.594 & 0.054 & 20 & 0.589 & 0.054 & 0.000 & 0.000 \\
+\bottomrule
+\end{tabular}}
+\end{table}

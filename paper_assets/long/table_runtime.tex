@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Runtime and accuracy per tracker configuration.}
+\label{tab:runtime}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+tracker & ms\_mean & success\_050 & fps \\
+\midrule
+klt\_kalman & 1.839 & 0.966 & 543.910 \\
+klt\_occl & 1.501 & 0.746 & 666.417 \\
+klt\_plain & 1.719 & 0.545 & 581.734 \\
+ostrack & 17.474 & 0.848 & 57.229 \\
+raft\_kalman & 108.412 & 0.945 & 9.224 \\
+raft\_occl & 108.051 & 0.700 & 9.255 \\
+raft\_plain & 105.922 & 0.594 & 9.441 \\
+\bottomrule
+\end{tabular}}
+\end{table}

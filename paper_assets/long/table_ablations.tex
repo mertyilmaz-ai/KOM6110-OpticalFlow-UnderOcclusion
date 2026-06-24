@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Ablation deltas (variant minus baseline) with Holm-corrected Wilcoxon p-values on paired scenarios.}
+\label{tab:ablations}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lllrrrr}
+\toprule
+variant & baseline & metric & n & mean\_diff & p\_raw & p\_holm \\
+\midrule
+klt\_plain & klt\_kalman & success\_050 & 20 & -0.420 & 0.000 & 0.001 \\
+klt\_plain & klt\_kalman & mean\_iou & 20 & -0.407 & 0.000 & 0.000 \\
+klt\_plain & klt\_kalman & occlusion\_survival\_rate & 20 & -1.000 & 0.000 & 0.000 \\
+klt\_occl & klt\_kalman & success\_050 & 20 & -0.219 & 0.001 & 0.002 \\
+klt\_occl & klt\_kalman & mean\_iou & 20 & -0.205 & 0.000 & 0.001 \\
+klt\_occl & klt\_kalman & occlusion\_survival\_rate & 20 & -0.550 & 0.001 & 0.002 \\
+raft\_plain & raft\_kalman & success\_050 & 20 & -0.352 & 0.000 & 0.001 \\
+raft\_plain & raft\_kalman & mean\_iou & 20 & -0.344 & 0.000 & 0.000 \\
+raft\_plain & raft\_kalman & occlusion\_survival\_rate & 20 & -1.000 & 0.000 & 0.000 \\
+raft\_occl & raft\_kalman & success\_050 & 20 & -0.245 & 0.000 & 0.001 \\
+raft\_occl & raft\_kalman & mean\_iou & 20 & -0.246 & 0.000 & 0.000 \\
+raft\_occl & raft\_kalman & occlusion\_survival\_rate & 20 & -0.700 & 0.000 & 0.001 \\
+\bottomrule
+\end{tabular}}
+\end{table}

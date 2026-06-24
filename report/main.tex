@@ -1,0 +1,381 @@
+\documentclass[11pt,conference]{IEEEtran}
+\renewcommand{\ttdefault}{cmtt}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../paper_assets/}{../paper_assets/x/}}
+
+\title{Optical Flow for Object Tracking under Occlusion:\\
+A Cross-Domain Comparison of\\
+Sparse, Dense, and Learned Trackers\\
+under Rigid and Dynamic Targets}
+
+\author{\IEEEauthorblockN{Mert Yılmaz}
+mert.yilmaz2@std.yildiz.edu.tr\\
+\IEEEauthorblockA{Control and Automation Engineering - Master's Degree\\
+Yildiz Technical University, Istanbul, T\"{ü}rkiye\\
+KOM6110 Machine Learning and Artificial Neural Networks - Project}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We compare three single-object trackers under occlusion: sparse optical flow
+with a Kalman filter (KLT+Kalman), dense learned flow with the same filter
+(RAFT+Kalman), and a learned appearance model (OSTrack). All are tested on a
+controlled synthetic benchmark and on real-world video clips. On a \emph{static}
+synthetic target, fixed size and appearance, the flow pipelines look almost as
+robust as OSTrack. When the synthetic target \emph{changes} every frame, or when
+we move to difficult real-world clips, the flow pipelines fail while OSTrack
+remains stable. The main lesson is not which flow method is best, but that a
+simple synthetic setup can greatly overstate how well classical flow tracking
+works. Target dynamics matter as much as occluders when designing a fair test.
+\end{abstract}
+
+\section{Introduction}
+Occlusion breaks the basic assumptions of optical-flow tracking: hidden pixels
+no longer match between frames, and a fixed template no longer describes the
+target. A practical tracker must notice bad measurements, coast through the
+gap, and find the target again when it reappears.
+
+We study three pipelines that differ in how they estimate motion: sparse KLT
+features, dense RAFT flow, and OSTrack's learned template--search matching.
+The two flow pipelines share the same Kalman filter and the same
+occlusion-handling logic so that differences come mainly from the flow
+estimator.
+
+Our evaluation uses synthetic scenes with exact occlusion ground truth and three
+real-world clips with heavy occlusion. The flow pipelines perform well on
+\emph{static} synthetic data but drop sharply on \emph{dynamic} synthetic data
+and on the hardest real clips. OSTrack stays consistent across all settings.
+Section~\ref{sec:results} shows that adding realistic target motion to the
+synthetic benchmark makes its ranking match real video much better than the
+static setup alone.
+
+\section{Related Work}
+\label{sec:related}
+\textbf{Sparse flow.} Lucas--Kanade \cite{lucas1981iterative} estimates local
+patch motion; Shi--Tomasi corners \cite{shi1994good} pick stable points to
+track. KLT survives partial occlusion when some features remain, but it does
+not know which features still belong to the target.
+
+\textbf{Dense flow.} RAFT \cite{teed2020raft} predicts dense displacement with
+a learned recurrent update. Flow inside an occluded region is guessed, not
+measured. We read motion from the flow field inside the target box.
+
+\textbf{Motion filtering.} A constant-velocity Kalman filter
+\cite{kalman1960new} predicts the box during bad frames; SORT
+\cite{bewley2016sort} showed how effective this simple model can be for
+tracking. All three pipelines here use the same 8-state filter so comparisons
+focus on the measurement source.
+
+\textbf{Learned appearance tracking.} OSTrack \cite{ye2022ostrack} jointly
+models template and search region with a ViT backbone. It handles scale and
+appearance change internally and needs no separate occlusion module.
+
+\textbf{Occlusion in flow estimation.} Classical and learned methods estimate
+where flow is unreliable: variational occlusion masks
+\cite{ince2008occlusion}, forward--backward consistency
+\cite{sundaram2010dense}, and unsupervised flow with explicit occlusion
+\cite{wang2018occlusion}. These cues improve \emph{flow}, not box recovery when
+the target rescales or deforms.
+
+\textbf{Re-detection and benchmarks.} TLD \cite{kalal2012tld} separates
+tracking from detection to recover after failure. Our re-identification module
+is a lightweight version of that idea. Real clips come from the OTB benchmark
+\cite{wu2015otb}.
+
+\textbf{Gap.} Much occlusion literature targets better flow fields or occlusion
+maps \cite{ince2008occlusion,wang2018occlusion}. Work closer to tracking, such
+as occlusion handling inside flow-based object trackers
+\cite{parrilla2008handling}, still assumes a target whose appearance stays
+usable. We ask a simpler question: can template matching plus motion gating
+make classical flow trackers competitive when the target \emph{changes}, not
+only when it is hidden? Our results say no on hard real clips, learned
+appearance still wins, but a dynamic synthetic target exposes that gap early,
+before running long real-video tests.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Synthetic Benchmark}
+Each scenario is a $960\times540$ scene at 30\,fps for 180 frames: textured
+background, a car sprite, and a truck occluder that crosses the target path.
+Occlusion level $\in\{0,0.25,0.5,0.75,1.0\}$ sets how much of the target is
+covered at the peak of the crossing; ground truth uses alpha-mask overlap, not
+rectangle intersection. Four camera modes (static, pan, shake, zoom) and four
+motion models (linear, accelerating, curved, random) vary the difficulty.
+
+Two target regimes are used. In the \textbf{static} regime the sprite keeps
+fixed size and appearance, the usual synthetic setup. In the \textbf{dynamic}
+regime the target scales, rotates, and shifts color every frame so its box and
+look change continuously, as in real video. Fig.~\ref{fig:simulator} shows a
+sample crossing.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_simulator_strip.pdf}
+\caption{Synthetic frames during a partial occlusion (shake camera, curved
+motion). Header text shows the alpha-mask occlusion ratio.}
+\label{fig:simulator}
+\end{figure}
+
+\subsection{Three Pipelines}
+All flow-based boxes use the same Kalman state: center position, width, height,
+and their velocities (8 states total). Measurements update center translation;
+width and height are held unless re-ID finds a new box size.
+
+\textbf{P1: KLT+Kalman.} Up to 80 Shi--Tomasi corners inside the box are
+tracked with pyramidal Lucas--Kanade ($21{\times}21$ window, 3 levels). The
+median feature displacement moves the box. This is robust to a few bad features
+but sensitive when most points sit on background after occlusion. Confidence
+combines surviving feature count and inlier ratio (residual below 6\,px);
+measurements below $0.18$ are rejected. Features are re-detected when fewer
+than 12 remain.
+
+\textbf{P2: RAFT+Kalman.} Official RAFT (\texttt{raft-things}, 20 iterations)
+runs at $0.5$ input scale on Apple-silicon MPS. Translation comes from the
+strongest-flow pixels inside the box (top 40\% by magnitude), which reduces
+pull from near-zero background flow in a small target. Confidence is the
+fraction of those pixels that agree with their median. Measurements below
+$0.12$ are rejected. RAFT is more informative per pixel but much slower than
+KLT.
+
+\textbf{P3: OSTrack.} Official ViT-B-256 checkpoint with candidate elimination.
+The public code is used with minor portability fixes. OSTrack outputs box and
+score each frame and handles search scale internally. It does not use our
+template or Kalman modules; it represents what a modern learned tracker achieves
+without hand-crafted occlusion rules.
+
+Figs.~\ref{fig:wf_klt}--\ref{fig:wf_ost} show the three workflows. The two
+flow pipelines differ only in the measurement block; occlusion handling is
+shared.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=1pt, align=center, inner sep=2pt, minimum height=5mm},
+  arr/.style={-{Stealth[length=1.5mm]}}
+]
+\node[box] (klt) {KLT flow\\measurement};
+\node[box, right=3mm of klt] (gate) {Motion +\\appearance gates};
+\node[box, right=3mm of gate] (anchor) {Template\\anchor snap};
+\node[box, right=3mm of anchor] (kf) {Kalman\\correct / coast};
+\node[box, below=3mm of gate] (reid) {Multi-scale\\re-ID};
+\draw[arr] (klt) -- (gate);
+\draw[arr] (gate) -- (anchor);
+\draw[arr] (anchor) -- (kf);
+\draw[arr] (gate) -- (reid);
+\draw[arr] (reid.east) -- ++(4mm,0) |- (kf.south);
+\end{tikzpicture}}
+\caption{KLT+Kalman workflow.}
+\label{fig:wf_klt}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=1pt, align=center, inner sep=2pt, minimum height=5mm},
+  arr/.style={-{Stealth[length=1.5mm]}}
+]
+\node[box] (raft) {RAFT flow\\measurement};
+\node[box, right=3mm of raft] (gate) {Motion +\\appearance gates};
+\node[box, right=3mm of gate] (anchor) {Template\\anchor snap};
+\node[box, right=3mm of anchor] (kf) {Kalman\\correct / coast};
+\node[box, below=3mm of gate] (reid) {Multi-scale\\re-ID};
+\draw[arr] (raft) -- (gate);
+\draw[arr] (gate) -- (anchor);
+\draw[arr] (anchor) -- (kf);
+\draw[arr] (gate) -- (reid);
+\draw[arr] (reid.east) -- ++(4mm,0) |- (kf.south);
+\end{tikzpicture}}
+\caption{RAFT+Kalman workflow (same post-flow logic as KLT).}
+\label{fig:wf_raft}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=1pt, align=center, inner sep=2pt, minimum height=5mm},
+  arr/.style={-{Stealth[length=1.5mm]}}
+]
+\node[box] (tpl) {Template +\\search crop};
+\node[box, right=4mm of tpl] (vit) {ViT one-stream\\matching};
+\node[box, right=4mm of vit] (out) {Box +\\confidence};
+\draw[arr] (tpl) -- (vit);
+\draw[arr] (vit) -- (out);
+\end{tikzpicture}}
+\caption{OSTrack workflow (self-contained; no external occlusion module).}
+\label{fig:wf_ost}
+\end{figure}
+
+\subsection{Shared Occlusion Handling}
+Both flow pipelines use the same controller after the flow step
+(Fig.~\ref{fig:wf_klt}).
+
+\textbf{Dual appearance check.} Template normalized cross-correlation (NCC) is
+computed on both the flow measurement box and the Kalman-predicted box. If
+both scores stay low, or if a hysteresis state machine (enter below $0.35$,
+exit above $0.50$, two frames) declares occlusion, the flow update is blocked.
+
+\textbf{Motion gates.} A measurement is also rejected when the flow step is
+too large, when the box jumps far from the prediction, or when the center
+drifts too far from the last good position. KLT adds gates for low inlier
+ratio or too few features; RAFT gates on a low stable-flow fraction inside the
+box.
+
+\textbf{Appearance anchor.} When a measurement is accepted, a local NCC search
+(radius $0.3\times$ box size) snaps the box to the template peak if the score
+clears $0.5$. The template is updated slowly (EMA $\alpha{=}0.05$) only while
+the target is visible.
+
+\textbf{Coasting and re-ID.} On rejection the tracker outputs the Kalman
+prediction and decays confidence ($\times0.82$ per frame). After two
+consecutive gated frames, a multi-scale template search (scales $0.9, 1.0,
+1.1$; accept $\geq0.58$) runs around the prediction in a window whose radius
+grows with frames lost. A hit re-initializes the filter and clears occlusion
+state.
+
+\textbf{Per-frame update (summary).}
+\begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt]
+\item Predict box with Kalman; compute flow measurement and confidence.
+\item Score template match on measured and predicted boxes; update occlusion state.
+\item If motion/appearance gates pass, anchor-snap and correct Kalman; else coast.
+\item If still lost, run multi-scale re-ID; on success, re-seat the filter.
+\end{enumerate}
+
+\section{Experiment}
+\label{sec:experiment}
+\textbf{Data.} The main matrix runs all three pipelines on 400 static and 400
+dynamic synthetic scenarios ($5$ occlusion levels $\times$ $4$ cameras $\times$
+$4$ motions $\times$ $5$ seeds). The same trackers are then run on three
+real-world occlusion-heavy clips from a public tracking benchmark
+\cite{wu2015otb}.
+
+\textbf{Metric.} We report visible-frame success: fraction of frames where the
+target is visible \emph{and} IoU $>0.5$. While the target is hidden the
+ground-truth box is still defined, so an all-frame metric would reward blind
+motion extrapolation rather than true tracking quality.
+
+\textbf{Setup.} Experiments run on one Apple-silicon laptop (PyTorch MPS).
+RAFT uses half input scale for speed; KLT runs on CPU. Each synthetic scenario
+is rendered once and all trackers see identical frames.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Static vs.\ Dynamic Synthetic Target}
+On the \textbf{static} target all three pipelines stay near the top of
+Fig.~\ref{fig:overlay} and Table~\ref{tab:perocc_static}. Flow trackers look
+almost perfect even at full occlusion because a fixed template still matches
+the fixed target after it reappears.
+
+On the \textbf{dynamic} target the picture reverses. Flow success falls to
+roughly half even with no occlusion, and drops further as occlusion increases,
+while OSTrack stays near the top (Table~\ref{tab:perocc_dynamic}). The dynamic
+curves in Fig.~\ref{fig:overlay} show the same split: dashed lines (dynamic)
+collapse for flow; OSTrack barely moves.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_degradation_overlay.pdf}
+\caption{Success vs.\ occlusion on static (solid) and dynamic (dashed) synthetic
+targets.}
+\label{fig:overlay}
+\end{figure}
+
+\input{tables/table_perocc_static}
+\input{tables/table_perocc_dynamic}
+
+\subsection{Cross-Domain Comparison}
+Table~\ref{tab:crossdomain} summarizes all domains. Flow pipelines score
+perfectly on static synthetic data and on the easiest real clip (scale-stable
+\emph{Jogging}), but fall to about $0.5$ on dynamic synthetic data and near
+zero on \emph{Girl2}. On \emph{David3}, updated occlusion handling improves
+KLT somewhat, but both flow pipelines remain far below OSTrack. Only OSTrack
+stays high in every column.
+
+\input{tables/table_crossdomain}
+
+The pattern is consistent across metrics: flow pipelines are strong when
+appearance is stable and weak when it is not. KLT and RAFT behave similarly in
+ranking even though RAFT is much slower; neither dense flow nor extra
+occlusion logic closes the gap to OSTrack on dynamic or hard real data.
+
+Fig.~\ref{fig:timereal} shows per-frame IoU on the three real clips. OSTrack
+holds through occlusion windows on all of them. Flow trackers recover on
+\emph{Jogging} but drop to IoU$\approx 0$ on \emph{David3} and \emph{Girl2}
+after the first hard occlusion and rarely come back. Fig.~\ref{fig:timesyn}
+shows the same pattern on dynamic synthetic data.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_timeline_real.pdf}
+\caption{Per-frame IoU on three real clips; gray bands mark ground-truth
+occlusion intervals.}
+\label{fig:timereal}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_timeline_syn.pdf}
+\caption{Per-frame IoU on a dynamic synthetic full-occlusion scenario.}
+\label{fig:timesyn}
+\end{figure}
+
+\subsection{Speed}
+Table~\ref{tab:speed} lists average runtime. KLT is fastest ($\approx$2\,ms
+per frame), OSTrack is moderate ($\approx$20\,ms), and RAFT is slowest
+($\approx$99\,ms) without better accuracy on these tests.
+
+\input{../paper_assets/x/table_speed.tex}
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+The clearest finding is about evaluation, not about a new flow algorithm. A
+static synthetic target makes template-based flow trackers look as good as a
+learned tracker. Adding target dynamics to the same simulator cuts flow
+success roughly in half while OSTrack is barely affected, and that ranking
+matches the hard real clips.
+
+\textbf{Where flow still works.} The flow pipelines are not useless. With stable
+appearance, static synthetic data or a scale-stable real clip, they track
+well and run much faster than RAFT or OSTrack. KLT in particular is suitable
+when cost matters and the target does not change shape much.
+
+\textbf{Why templates fail.} A single grayscale template cannot follow large
+scale or pose change, which is what dynamic synthetic data and clips like
+\emph{Girl2} introduce. Multi-scale re-ID helps slightly on \emph{David3} but
+not when appearance drift is severe.
+
+\textbf{Limits.} The simulator uses one scripted occluder and planar motion.
+RAFT runs at half resolution for speed. OSTrack is trained on real video, so
+synthetic sprites are out of distribution, yet it still leads on dynamic
+synthetic data, which supports the cross-domain conclusion.
+
+\section{Conclusion}
+We compared sparse flow, dense flow, and learned appearance tracking under
+occlusion on static and dynamic synthetic benchmarks and on real-world clips.
+Three points summarize the outcome. First, a static synthetic occlusion test
+greatly overstates how robust classical flow pipelines are; dynamic synthetic
+data aligns much better with real video. Second, OSTrack is the only pipeline
+that stays reliable across every domain we tested. Third, the main gap for flow
+trackers is appearance and scale adaptation, better re-identification may help
+at the margin, but fair benchmarks must include changing targets, not just
+occluders.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

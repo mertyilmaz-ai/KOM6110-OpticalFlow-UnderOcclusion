@@ -1,0 +1,36 @@
+\begin{table}[t]
+\centering
+\caption{Ablation deltas (variant minus baseline) with Holm-corrected Wilcoxon p-values on paired scenarios.}
+\label{tab:ablations}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lllrrrr}
+\toprule
+variant & baseline & metric & n & mean\_diff & p\_raw & p\_holm \\
+\midrule
+klt\_plain & klt\_kalman & success\_050 & 100 & -0.111 & 0.000 & 0.000 \\
+klt\_plain & klt\_kalman & mean\_iou & 100 & -0.106 & 0.000 & 0.000 \\
+klt\_plain & klt\_kalman & occlusion\_survival\_rate & 100 & -0.270 & 0.000 & 0.000 \\
+klt\_occl & klt\_kalman & success\_050 & 100 & -0.144 & 0.000 & 0.000 \\
+klt\_occl & klt\_kalman & mean\_iou & 100 & -0.136 & 0.000 & 0.000 \\
+klt\_occl & klt\_kalman & occlusion\_survival\_rate & 100 & -0.280 & 0.000 & 0.000 \\
+klt\_nocoast & klt\_kalman & success\_050 & 100 & 0.006 & 0.000 & 0.001 \\
+klt\_nocoast & klt\_kalman & mean\_iou & 100 & 0.004 & 0.084 & 0.586 \\
+klt\_nocoast & klt\_kalman & occlusion\_survival\_rate & 100 & 0.000 & 1.000 & 1.000 \\
+raft\_plain & raft\_kalman & success\_050 & 100 & -0.103 & 0.000 & 0.000 \\
+raft\_plain & raft\_kalman & mean\_iou & 100 & -0.097 & 0.000 & 0.000 \\
+raft\_plain & raft\_kalman & occlusion\_survival\_rate & 100 & -0.250 & 0.000 & 0.000 \\
+raft\_occl & raft\_kalman & success\_050 & 100 & -0.145 & 0.000 & 0.000 \\
+raft\_occl & raft\_kalman & mean\_iou & 100 & -0.136 & 0.000 & 0.000 \\
+raft\_occl & raft\_kalman & occlusion\_survival\_rate & 100 & -0.220 & 0.000 & 0.000 \\
+raft\_nocoast & raft\_kalman & success\_050 & 100 & 0.005 & 0.000 & 0.004 \\
+raft\_nocoast & raft\_kalman & mean\_iou & 100 & 0.003 & 0.000 & 0.002 \\
+raft\_nocoast & raft\_kalman & occlusion\_survival\_rate & 100 & 0.000 & 1.000 & 1.000 \\
+raft\_fb & raft\_kalman & success\_050 & 100 & 0.000 & 1.000 & 1.000 \\
+raft\_fb & raft\_kalman & mean\_iou & 100 & 0.000 & 1.000 & 1.000 \\
+raft\_fb & raft\_kalman & occlusion\_survival\_rate & 100 & 0.000 & 1.000 & 1.000 \\
+ostrack\_kalman & ostrack & success\_050 & 100 & -0.001 & 0.008 & 0.062 \\
+ostrack\_kalman & ostrack & mean\_iou & 100 & -0.002 & 0.000 & 0.000 \\
+ostrack\_kalman & ostrack & occlusion\_survival\_rate & 100 & 0.000 & 1.000 & 1.000 \\
+\bottomrule
+\end{tabular}}
+\end{table}

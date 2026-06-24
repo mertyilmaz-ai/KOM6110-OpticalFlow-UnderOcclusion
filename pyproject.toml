@@ -1,0 +1,40 @@
+[project]
+name = "kom6110-project-opticalflow-v2"
+version = "0.1.0"
+description = "Synthetic object tracking benchmark under occlusion and camera motion."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.24",
+    "opencv-python>=4.8",
+    "pygame>=2.5",
+    "torch>=2.0",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "scipy>=1.11",
+]
+
+[project.scripts]
+tracking-benchmark = "tracking_benchmark.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tracking_benchmark*", "simulator*", "trackers*", "evaluation*", "experiments*", "realdata*", "analysis*"]
+
+[tool.uv]
+package = true
+default-groups = ["ostrack"]
+
+[dependency-groups]
+ostrack = [
+    "easydict>=1.13",
+    "jpeg4py>=0.1.4",
+    "lmdb>=2.2.1",
+    "tensorboardx>=2.6.5",
+    "timm==0.6.13",
+    "yacs>=0.1.8",
+]

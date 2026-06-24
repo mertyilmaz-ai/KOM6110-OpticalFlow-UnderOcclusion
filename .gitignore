@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Benchmark outputs
+results/
+report_backup/
+
+# Third-party repos and model checkpoints (RAFT, OSTrack)
+external/
+
+# Real benchmark sequences (OTB clips)
+data/
+.DS_Store
+results_pre_*/
+results_backup/

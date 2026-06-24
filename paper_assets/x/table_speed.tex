@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\caption{Per-frame runtime on Apple-silicon MPS (KLT on CPU).}
+\label{tab:speed}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrr}
+\toprule
+Pipeline & ms/frame & fps \\
+\midrule
+KLT+Kalman & 1.800 & 553.700 \\
+RAFT+Kalman & 98.900 & 10.100 \\
+OSTrack & 19.700 & 50.800 \\
+\bottomrule
+\end{tabular}}
+\end{table}
